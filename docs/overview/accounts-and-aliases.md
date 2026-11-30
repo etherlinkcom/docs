@@ -25,7 +25,7 @@ The mapping from a native address to its alias is deterministic and can be compu
 
 ### EVM alias of a Tezos account
 
-When a Tezos account interacts with the EVM runtime for the first time, an EVM alias address is created for it. Starting with Etherlink 8.0, users and dApps can also [materialize aliases on demand](/evm/nac-usage#materializing-aliases), without first having to make a cross-interface call.
+When a Tezos account interacts with the EVM runtime for the first time, an EVM alias address is created for it. Starting with Etherlink 8.0, users and dApps can also [materialize aliases on demand](/michelson/nac-usage#materializing-aliases), without first having to make a cross-interface call.
 The alias is implemented using **EIP-7702 delegation**: a shared `AliasForwarder` contract is deployed at the alias address and stores the native Tezos address. Any tez received by the EVM alias is automatically forwarded back to the native Tezos account via the gateway.
 
 The EVM alias of a user account (`tz1`, `tz2` or `tz3` address) is **recoverable**: it is also the address of a rescue smart wallet that can be deployed **on other EVM chains** and is controlled by the same Tezos key.
@@ -59,7 +59,7 @@ evm_alias = keccak256(utf8(tz_address_base58check))[0:20]
 
 ### Michelson alias of an EVM account
 
-When an EVM account interacts with the Michelson runtime for the first time, a Michelson alias is created as a **KT1 smart contract**. Starting with Etherlink 8.0, users and dApps can also [materialize aliases on demand](/michelson/nac-usage#materializing-aliases), without first having to make a cross-interface call. This contract automatically forwards any tez it receives back to the native EVM account via the gateway.
+When an EVM account interacts with the Michelson runtime for the first time, a Michelson alias is created as a **KT1 smart contract**. Starting with Etherlink 8.0, users and dApps can also [materialize aliases on demand](/evm/nac-usage#materializing-aliases), without first having to make a cross-interface call. This contract automatically forwards any tez it receives back to the native EVM account via the gateway.
 
 The KT1 alias address is computed by applying **BLAKE2b with a 20-byte output** to the UTF-8 bytes of the lowercase hex string including the `0x` prefix, then encoding the result as a KT1 contract hash:
 
