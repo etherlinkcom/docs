@@ -174,7 +174,7 @@ Cross-interface calls run under the caller's alias (see [Accounts and Aliases](/
 | `Right (Left n)` | Native: an account native to the source interface (`n` is the source runtime id) |
 | `Right (Right (Pair n addr))` | Alias: the alias of the account `addr`, native to the interface `n` |
 
-The kernel records the origin of an account when it is first used: user accounts (`tz1…`, `tz2…`, `tz3…`) are always Native, smart contracts are recorded at origination, EVM accounts when they first sign a transaction or when they have code, and aliases when a cross-interface call creates them. In particular, an EVM address that has only received funds is Unknown.
+The kernel records the origin of an account when it is first used: user accounts (`tz1…`, `tz2…`, `tz3…`) are always Native, smart contracts are recorded at origination, EVM accounts when they first sign a transaction or when they have code, and aliases when a cross-interface call creates them or when they are [materialized on demand](#materializing-aliases). In particular, an EVM address that has only received funds is Unknown.
 
 ### `resolveAddress`
 
@@ -184,7 +184,7 @@ The kernel records the origin of an account when it is first used: user accounts
 |---|---|
 | `None` | The address is malformed or Unknown in the source interface |
 | `Some (Pair 0 addr)` | Recorded: `addr` already exists on chain |
-| `Some (Pair 1 addr)` | Derived: `addr` was computed with the derivation formula, but no cross-interface call has created the alias yet |
+| `Some (Pair 1 addr)` | Derived: `addr` was computed with the derivation formula, but the alias has not been created yet, either by a cross-interface call or by `%materialize_alias` |
 
 For a Native address, `addr` is its alias in the target interface. For an Alias, `addr` is the native address it stands for, rather than an alias of the alias. When the source and target runtimes are equal, a well-formed address is returned unchanged as Recorded.
 
@@ -201,6 +201,53 @@ IF_NONE
   { IF_NONE
       { … }    (* unknown address *)
       { … } }  (* Pair 0 "KT1CYcsqu3TnW3aA2hYL62ZCtcA484yCG4Zq" if the alias exists, Pair 1 … otherwise *)
+```
+
+## Materializing aliases
+
+An alias is normally created the first time its native account makes a cross-interface call.
+Starting with Etherlink 8.0, anyone can also create (materialize) the Michelson alias of an EVM account on demand with the `%materialize_alias` entrypoint of the gateway.
+This is useful, for example, when a dApp needs the alias to exist on chain before the EVM account makes its first cross-interface call, so that `originOf` recognizes it as an alias.
+
+| Parameter | Michelson type | Description |
+|---|---|---|
+| `native_runtime` | `string` | The name of the runtime that the account is native to; currently, it must be `"ethereum"` |
+| `native_address` | `string` | The native address of the account, as a `0x…` hex string (case-insensitive) |
+| `native_public_key` | `option string` | The public key of the account, as a hex string with or without `0x`: either the 65-byte uncompressed key starting with `04`, or the same 64 bytes without `04`; `None` if the address is provably native without it (see below) |
+
+The full Michelson entrypoint type is:
+
+```
+%materialize_alias :
+  pair string
+       (pair string
+            (option string))
+```
+
+The call must transfer 0 tez.
+
+The kernel materializes only the alias of an account that it can prove to be native to the EVM interface, so the alias of an alias can never be created.
+An EVM address is provably native if it has already sent a transaction (its nonce is not zero), if it holds contract code other than an alias, or if it was already recorded as Native by the kernel.
+Otherwise, for example for an account that has only received funds, `native_public_key` must be provided and must match the address.
+Precompiles and the EVM aliases of Michelson accounts are refused.
+
+The call is idempotent: if the alias already exists, nothing happens.
+When the call creates the alias, the gateway emits an event tagged `alias_materialized`, of type `pair string (pair string address)`, holding the native runtime, the native address (in lowercase) and the address of the new KT1 alias. The operation that calls the entrypoint pays for the storage of the new alias.
+Afterwards, `originOf` classifies the address as an Alias and `resolveAddress` returns it as Recorded (`Pair 0 addr`).
+
+`%materialize_alias` does not return the address of the alias. To get it, call the `resolveAddress` view, read it from the `alias_materialized` event, or compute it off-chain, as described in [Accounts and Aliases](/overview/accounts-and-aliases).
+
+```michelson
+PUSH address "KT18oDJJKXMKhfE1bSuAPGp92pYcwVDiqsPw";  (* the gateway *)
+CONTRACT %materialize_alias (pair string (pair string (option string)));
+IF_NONE { FAIL } {};
+PUSH mutez 0;
+NONE string;                 (* no public key: the account has a nonzero nonce or code *)
+PUSH string "0x1234567890abcdef1234567890abcdef12345678";
+PAIR;
+PUSH string "ethereum";
+PAIR;                        (* pair string (pair string (option string)) *)
+TRANSFER_TOKENS;
 ```
 
 ## Return value
@@ -320,6 +367,17 @@ A view failure (EVM revert, missing view, type mismatch) surfaces as `None` from
 
 Malformed addresses never fail: they are reported as Unknown (`Left Unit`) or `None`. Both views fail the operation with `(Pair "INVALID_RUNTIME_ID" n)` when a runtime id `n` is neither `0` nor `1`.
 
+### `%materialize_alias`
+
+`%materialize_alias` fails the operation, with an error message starting with `materialize_alias:`, in the following cases:
+
+- The call transfers a non-zero amount.
+- `native_runtime` is not `"ethereum"`.
+- `native_address` is malformed, or is not provably native and no public key is given, as described in [Materializing aliases](#materializing-aliases).
+- The public key is malformed or does not match the address.
+
+The gas consumed by the checks is charged even when the call fails.
+
 ## Observability
 
 For every cross-runtime call involving the Michelson interface, the kernel emits two synthetic internal operations on the Michelson side that bracket the call. They are distinguished from user-issued `EMIT` operations by their **null sender**:
@@ -330,3 +388,5 @@ For every cross-runtime call involving the Michelson interface, the kernel emits
 | `cross_runtime_call_end` | After the cross-runtime call returns |
 
 The `crossRuntimeCallId` carried in the corresponding EVM-side events (`CrossRuntimeCallSent` / `CrossRuntimeCallReceived`, described in the [EVM nac-usage](/evm/nac-usage#observability) page) can be used to correlate these Michelson markers with their EVM counterparts.
+
+When `%materialize_alias` creates a new alias, the gateway also emits an `alias_materialized` event, described in [Materializing aliases](#materializing-aliases).

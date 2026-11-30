@@ -110,7 +110,7 @@ interface INativeAtomicGateway {
 | `1` (Native) | An account native to `sourceRuntime` | `sourceRuntime` | `addr` |
 | `2` (Alias) | The alias of an account native to the other interface | The interface the account is native to | The native address of that account |
 
-The kernel records the origin of an account when it is first used: Michelson user accounts (`tz1…`, `tz2…`, `tz3…`) are always Native, Michelson smart contracts are recorded at origination, EVM accounts when they first sign a transaction or when they have code, and aliases when a cross-interface call creates them. In particular, an EVM address that has only received funds is Unknown.
+The kernel records the origin of an account when it is first used: Michelson user accounts (`tz1…`, `tz2…`, `tz3…`) are always Native, Michelson smart contracts are recorded at origination, EVM accounts when they first sign a transaction or when they have code, and aliases when a cross-interface call creates them or when they are [materialized on demand](#materializing-aliases). In particular, an EVM address that has only received funds is Unknown.
 
 For example, to check whether the caller is a Michelson account:
 
@@ -139,8 +139,59 @@ if (kind == 2) {
     "tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb", 0, 1
 );
 // classified == true; evmAlias is the "0x…" EVM alias of the Tezos account;
-// res == 1 until a cross-interface call creates the alias
+// res == 1 until a cross-interface call or materializeAlias creates the alias
 ```
+
+## Materializing aliases
+
+An alias is normally created the first time its native account makes a cross-interface call.
+Starting with Etherlink 8.0, anyone can also create (materialize) the EVM alias of a Michelson account on demand with the `materializeAlias` function of the gateway.
+This is useful, for example, when a dApp needs the alias to exist on chain before the Michelson account makes its first cross-interface call, so that `originOf` recognizes it as an alias, or so that it can verify the account's signatures through EIP-1271.
+
+```solidity
+interface INativeAtomicGateway {
+    function materializeAlias(
+        string calldata nativeRuntime,
+        string calldata nativeAddress,
+        string calldata nativePublicKey
+    ) external returns (address aliasAddress);
+
+    event AliasMaterialized(
+        string nativeRuntime,
+        string nativeAddress,
+        address aliasAddress
+    );
+}
+```
+
+| Parameter | Type | Description |
+|---|---|---|
+| `nativeRuntime` | string | The name of the runtime that the account is native to; currently, it must be `"tezos"` |
+| `nativeAddress` | string | The native address of the account, in base58check form (`tz…` or `KT1…`) |
+| `nativePublicKey` | string | For a user account, its public key in base58check form (for example, `edpk…`); for a smart contract, the empty string |
+
+The function returns the address of the EVM alias.
+
+The kernel materializes only the alias of an account that it can prove to be native to the Michelson interface, so the alias of an alias can never be created:
+
+- For a user account, the public key is mandatory and must match the address. It is stored in the alias, which uses it to verify the account's signatures through EIP-1271.
+- For a smart contract, the public key must be empty, and the contract must have been originated. Enshrined contracts such as the gateway are refused, as are the Michelson aliases of EVM accounts.
+
+The call is idempotent: if the alias already exists, it is left untouched and its address is returned.
+When the call creates the alias, the gateway emits an `AliasMaterialized` event, and the caller pays for the storage of the new alias as additional gas, on top of the base cost of the call.
+Afterwards, `originOf` classifies the address as an Alias and `resolveAddress` returns it as Recorded (`res == 0`).
+
+```solidity
+address alias = gateway.materializeAlias(
+    "tezos",
+    "tz1VSUr8wwNhLAzempoch5d6hLRiTh8Cjcjb",
+    "edpk…"  // the public key of tz1VSUr8…
+);
+```
+
+Materializing an alias does not move any funds.
+If tez were sent to the alias address before it was materialized, they stay there until the alias next receives a call or a transfer, at which point the alias forwards its whole balance to the native account.
+A call to the alias with zero value is enough to trigger this forwarding.
 
 ## Failure behavior
 
@@ -190,6 +241,17 @@ Because `callMichelsonView` must be invoked via `staticcall`, catch failures wit
 
 Malformed addresses never revert: they are reported as Unknown (`kind == 0`) or unclassified (`classified == false`). Both functions revert with the custom error `InvalidRuntimeId(uint8)` when a runtime id is neither `0` nor `1`.
 
+### `materializeAlias`
+
+`materializeAlias` reverts, with an error string starting with `materializeAlias:`, in the following cases:
+
+- It is invoked via `staticcall` or with a non-zero value.
+- `nativeRuntime` is not `"tezos"`.
+- `nativeAddress` is malformed, or is not provably native, as described in [Materializing aliases](#materializing-aliases).
+- The public key is missing for a user account, given for a smart contract, malformed, or does not match the address.
+
+The gas consumed by the checks is charged even when the call reverts.
+
 ### Infrastructure failures
 
 A 5xx response from the Michelson runtime indicates a kernel-internal error (storage I/O failure, host fault). This is treated as a block-level abort rather than a catchable revert, meaning the entire block is rolled back. These failures are not caused by contract logic and are not catchable by EVM code.
@@ -221,3 +283,13 @@ Emitted on every incoming call (other runtime → EVM), before execution:
 | `sourceAddress` | `string` | Transitive origin — the original address at the start of the cross-runtime chain |
 | `targetAddress` | `string` | Address of the called EVM contract |
 | `amount` | `uint256` | Amount of tez forwarded with the call |
+
+### `AliasMaterialized`
+
+Emitted at the gateway precompile address when `materializeAlias` creates a new alias (not when the alias already exists):
+
+| Field | Type | Description |
+|---|---|---|
+| `nativeRuntime` | `string` | Name of the runtime the account is native to (`"tezos"`) |
+| `nativeAddress` | `string` | Native address of the account |
+| `aliasAddress` | `address` | Address of the new EVM alias |
