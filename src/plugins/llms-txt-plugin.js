@@ -115,7 +115,7 @@ module.exports = function llmsTxtPlugin(context) {
 
       // llms.txt — index
       let index = `# Etherlink documentation\n\n`;
-      index += `> Etherlink is an EVM-compatible Layer 2 on Tezos with distributed sequencing and native atomic composability between EVM and Michelson smart contracts.\n\n`;
+      index += `> Etherlink is non-custodial execution layer for Tezos powered by Tezos Smart Rollup technology. It enables seamless integration with existing Ethereum and Tezos tools and facilitates assets transfers to and from other EVM-compatible chains as well as Tezos L1 Mainnet.\n\n`;
       index += `Full content: ${SITE_URL}/llms-full.txt\n\n`;
 
       for (const section of sectionLabels) {
