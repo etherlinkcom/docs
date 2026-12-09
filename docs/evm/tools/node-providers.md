@@ -39,6 +39,7 @@ If you don't want to deploy and manage your own EVM node<!--TXN-->, or if you re
 - Ankr: See https://www.ankr.com/web3-api/chains-list/etherlink/
 - BlockPI: See https://blockpi.io/chain/etherlink
 - Chainstack: See https://chainstack.com/build-better-with-etherlink/
+- dRPC: See https://drpc.org/chainlist/etherlink-mainnet-rpc
 - Dwellir: See https://www.dwellir.com/networks/etherlink
 - SolidRPC: See https://solidrpc.io/docs/networks
 - Spectrum: See https://spectrumnodes.com/
