@@ -241,6 +241,20 @@ It mainly introduced:
 
 For more information, see [Announcing Etherlink 8.0 (Horus): a new Etherlink kernel upgrade proposal](https://forum.tezosagora.org/t/announcing-etherlink-8-0-horus-a-new-etherlink-kernel-upgrade-proposal/7241).
 
+### Etherlink 8.1
+
+The Etherlink 8.1 upgrade went live on 18 December 2026 through the fast kernel governance process and contained several security patches that strengthen the Etherlink kernel:
+
+- The kernel no longer fails when decoding a block receipt containing big map updates, which could occur when a kernel rebooted and resumed the application of a big block, and could result in halting the chain.
+
+- The Michelson interpreter has been fixed to avoid over-allocation on nested iterations of `ITER` and `MAP` instructions, which could lead to a chain halt in two cases: when the interpreter fails (e.g. executing the `FAILWITH` instruction), or when copying a whole set or map collection.
+
+- The EVM runtime has been fixed to better account gas for copying big input data to calls of precompiles, (1) by checking the caller of precompiles which can only be called by the bridge contracts, and (2) by checking the input length and/or charging the gas in advance, before copying the data.
+
+- Cross-runtime calls of a ill-formed Michelson view from the EVM runtime have been fixed to avoid a kernel fatal error, (1) by checking the well-formedness of unpacked views and (2) by producing a catchable error when calling ill-formed views.
+
+For more information, see [Etherlink 8.1 — undisclosed security upgrade via Fast governance](https://forum.tezosagora.org/t/etherlink-8-1-undisclosed-security-upgrade-via-fast-governance-on-wednesday-december-16th/7298).
+
 ## Changelog
 
 For full details about changes to Etherlink, see [Changelogs](/progress/changelogs).
