@@ -218,9 +218,17 @@ For more information, see [Etherlink 7.2 — undisclosed security upgrade via Fa
 
 ### Etherlink 7.3
 
-The Etherlink 7.3 upgrade went live on 11 November 2026 through the fast kernel governance process and contained security patches that strengthen the Etherlink kernel.
+The Etherlink 7.3 upgrade went live on 11 November 2026 through the fast kernel governance process and contained security patches that strengthened the Etherlink kernel in several ways:
 
-For more information, see [Etherlink 7.3 — undisclosed security upgrade via Fast governance](https://forum.tezosagora.org/t/etherlink-7-3-undisclosed-security-upgrade-via-fast-governance-on-tuesday-november-10th/7226).
+- The sequencer did not (and does not) include invalid operations in blocks, but some invalid operations could nonetheless reach the kernel through the delayed inbox. Such invalid operations resulted in aborting the blocks that included them. The kernel now drops them like all invalid operations.
+
+- The kernel now enforces more size limits, including on timestamp strings and error messages.
+
+- Gas accounting is improved for various operations where gas was incorrectly charged, including: when decoding entrypoint calldata, computing account aliases, comparing keys while inserting new keys in a map, persisting big maps, converting payload of `FAILWITH` operations, allocating memory while executing `EDIV` operations.
+
+- The kernel now better counts some internal operations against the block cap. Previously, a block could go over the cap on internal operations and then abort. The operation that reaches the cap now fails.
+
+For more information, see [Etherlink 7.3 — undisclosed security upgrade via Fast governance](https://forum.tezosagora.org/t/etherlink-7-3-undisclosed-security-upgrade-via-fast-governance-on-tuesday-november-10th/7226) and [Keeping Etherlink Secure - Ganesha 7.3 Security Disclosures](https://forum.tezosagora.org/t/keeping-etherlink-secure-ganesha-7-3-security-disclosures/7243).
 
 ## Etherlink 8.0 (Horus)
 
