@@ -110,7 +110,6 @@ const sidebars = {
             'evm/tools/game-development',
             'evm/tools/developer-experience',
             'evm/tools/institutions',
-            'evm/tools/communication',
           ],
         },
       ],
