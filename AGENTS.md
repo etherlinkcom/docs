@@ -9,7 +9,7 @@ The documentation is currently published at https://docs.etherlink.com/.
 
 Etherlink will be renamed soon "Tezos X".
 
-To prepare the work in this documentation, all the mentions of Etherlink have been annotated with their future name, according to the following rules.
+To prepare the work in this documentation, all the mentions of Etherlink (up to recently) have been annotated with their future name, according to the following rules.
 
 ### Rebranding rules
 
@@ -146,6 +146,7 @@ find docs -name '*.md' -o -name '*.mdx' | xargs sed -i '' \
 - **Articles "a" / "an"**: The substitution corrected `a Tezos X node` → `an EVM node` (since "EVM" takes "an"). Reverting puts "a Tezos X node" back correctly. However, a handful of other spots where `a Tezos X` became `a Etherlink` (e.g. some frontmatter titles) were not article-corrected; after reverting, verify no stray "an Tezos X" crept in.
 
 - **New content added after the temporary rebranding**: Use the appropriate marker for the file type — HTML comments (`<!--TX-->` etc.) in `.md` files, JSX comments (`{/* TX */}` etc.) in `.mdx` body text — so that the revert commands above will catch it automatically.
+This rule has been applied only until fall 2026, approximatively. This means that recent additions were not annotated, so they have to be renamed according to their context, or flagged when ambiguous.
 
 ## Sources of information
 
@@ -160,28 +161,20 @@ The following knowledge bases for AI agents can be used as authoritative sources
 
 ## Source code
 
-The source code for Etherlink lives at <https://gitlab.com/tezos/tezos/-/tree/master/etherlink>.
-It is part of the Octez code base at <https://gitlab.com/tezos/tezos/>.
+The source code for Etherlink lives at <https://gitlab.com/tezos/tezos/-/tree/master/etherlink> and is the ultimate source of truth when in doubt about a specific behavior or the current status of the implementation.
+This code is part of the Octez code base at <https://gitlab.com/tezos/tezos/>.
 
 ### Internal documentation
 
-Internal developer documentation exists mostly in the Linear initiative: https://linear.app/tezos/initiative/etherlink-becomes-tezos-x-by-featuring-the-michelson-runtime-3ce17800416e/ and especially;
-* [TezosX PoC: Overview]()https://linear.app/tezos/document/tezosx-poc-overview-90f3e2dab2a9
-* [Technical Design Document](https://linear.app/tezos/document/technical-design-document-68fb013fdbae)
-* [Tezos X glossary](https://linear.app/tezos/document/tezos-x-glossary-94d5828b101b)
+Internal developer documentation exists mostly in the Linear initiatives:
+* [Etherlink activates the Michelson interface](https://linear.app/tezos/initiative/etherlink-activates-the-michelson-interface-3ce17800416e/) and especially;
+  - [Technical Design Document](https://linear.app/tezos/document/technical-design-document-68fb013fdbae)
+  - [Tezos X glossary](https://linear.app/tezos/document/tezos-x-glossary-94d5828b101b)
 * [Product Requirements Document](https://linear.app/tezos/document/product-requirements-document-f487b7d895d6)
-* [Cross-runtime contract calls in Tezos X](https://linear.app/tezos/document/cross-runtime-contract-calls-in-tezos-x-793b2c3e4d50)
+  - [Cross-runtime contract calls in Tezos X](https://linear.app/tezos/document/cross-runtime-contract-calls-in-tezos-x-793b2c3e4d50)
 * [Architecture description records and especially](https://linear.app/tezos/project/architecture-decision-record-28155101efa9/issues)
   - [Naming conventions](https://linear.app/tezos/issue/L2-822/001-naming-conventions)
-  - [DA fees distribution on the Michelson runtime](https://linear.app/tezos/issue/L2-823/002-da-fees-distribution-on-the-michelson-runtime)
-  - [Tezos aliases](https://linear.app/tezos/issue/L2-830/005-tezos-aliases)
-  - [EIP-7702 Delegation for Ethereum Alias Generation](https://linear.app/tezos/issue/L2-824/003-eip-7702-delegation-for-ethereum-alias-generation)
-  - [Resources management for the MVP cross-runtime calls](https://linear.app/tezos/issue/L2-858/006-resources-management-for-the-mvp-cross-runtime-calls)
-* [Tezos X Mainnet Infrastructure](https://linear.app/tezos/project/tezos-x-mainnet-infrastructure-1a9364d32cb7/overview)
-* [TechRel testing feedback and especially](https://linear.app/tezos/project/techrel-testing-feedback-5bd1ff8ef77d)
-  - [TezosX Onboarding guide](https://linear.app/tezos/document/tezosx-onboarding-guide-da27b417c992)
-  - [CRAC usage](https://linear.app/tezos/document/crac-usage-3afdc32c4cd2)
-* See also the complete Bibliography
+* [Tezos X Mainnet Infrastructure](https://linear.app/tezos/project/tezos-x-mainnet-infrastructure-1a9364d32cb7/)
 * See also the RFCs within the contained projects, especially those that are Completed
   - For instance [RFC: TezosX Blocks format](https://linear.app/tezos/document/rfc-tezosx-blocks-format-40cdbfca134e) in project [Tezos X blocks](https://linear.app/tezos/project/tezos-x-blocks-1a1f20746dee)
 
@@ -204,12 +197,11 @@ Do **not** rely on `governance-metrics/src/configuration.ml` — it contains nam
 User-facing documentation is built from internal developer documentation, but making it more concise and adjusting the level of details:
 - drop info about: rejected designs, implementation details
 - drop considerations about: more than 2 runtimes, the Jstz runtime
-- clarify parts that aren’t clear
-- consistently use the terms in the glossary
 - always use "Native atomic calls" or NAC instead of "Cross-runtime atomic calls" or CRAC
 - for Tezos "tz" addresses, always use "user account" instead of "implicit account"
 - for Tezos "KT" addresses, always use "smart contract" instead of "originated account"
-- follow the terminology guidelines at https://docs.google.com/document/d/1tdgxm2G9NRZBajYmnOHbv2AcPMPhy9mPS79h4xKxhbU/
+- for naming accounts and addresses, follow the guidelines at https://docs.google.com/document/d/1iFOtLupvoHAPuJTCBQJIwjK05nFzzHu_ERVodWqd1Wo/
+- for terminology and discourse related to Tezos X, adhere to the guidelines at https://docs.google.com/document/d/1tdgxm2G9NRZBajYmnOHbv2AcPMPhy9mPS79h4xKxhbU/
 
 ### Specific rules
 
