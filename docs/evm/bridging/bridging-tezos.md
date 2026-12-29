@@ -261,9 +261,30 @@ The process for fast withdrawals is different than for standard withdrawals:
 1. As in the standard withdrawal process, the fast withdrawal precompiled contract locks the Etherlink EVM<!--TEVM--> XTZ and puts a message in the Smart Rollup outbox that represents those tokens.
 However, instead of sending the withdrawn tokens directly to the user's Tezos layer 1 account, it sends them to a fast withdrawal contract on layer 1.
 1. Liquidity providers monitor the Smart Rollup outbox and when they detect fast withdrawal requests with favorable rates, they call the layer 1 contract to claim the fast withdrawal.
-This request includes information from the event and the withdrawn tez minus the fee.
+This request includes information from the outbox message and the withdrawn tez minus the fee.
 1. The fast withdrawal contract forwards the withdrawn tez to the user's account and marks the fast withdrawal fulfilled.
 1. When the commitment that includes the withdrawn tokens is cemented, the fast withdrawal contract sends the withdrawn tez to the liquidity provider.
+
+:::warning[Do not rely on the event alone]
+
+The `FastWithdrawal` event is a known limitation: it does not identify the layer 1 contract that receives the withdrawn funds, and its `l2Caller` field can differ from the caller in the outbox message.
+
+Before paying out, liquidity providers must verify the withdrawal against the Smart Rollup outbox message, including its destination contract and caller.
+
+:::
+
+To get the destination contract and caller, query your own Smart Rollup node with the `withdrawalId` from the event:
+
+```bash
+curl -s http://localhost:8932/local/outbox/pending/unexecutable | jq -r '
+  .[].messages[].message.transactions[]?
+  | select(.parameters.args[0].int? == "<WITHDRAWAL_ID>")
+  | .destination, last(.parameters | .. | .bytes? // empty)'
+```
+
+The command prints the destination contract, then the caller address without the `0x` prefix.
+Pay out only if the contract is the Mainnet fast withdrawal contract, [`KT1BGwyCrnJ6HuEYP7X8Q2UooTdxmEYHiK6j`](https://tzkt.io/KT1BGwyCrnJ6HuEYP7X8Q2UooTdxmEYHiK6j), and the caller is the account that you expect.
+If the command returns nothing, do not pay out.
 
 Liquidity providers usually claim the fast withdrawal within 1 minute.
 However, if no liquidity providers claim the fast withdrawal within 1 day, the fast withdrawal expires and no liquidity providers can claim it.
